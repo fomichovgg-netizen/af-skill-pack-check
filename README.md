@@ -6,7 +6,7 @@
 
 ## Download · Скачать
 
-[Complete ZIP (examples, tests, and source)](af-skill-pack-check.zip) · [SHA-256](SHA256SUMS) · 38 offline tests passed · 0.1.0-recovery.2
+[Complete ZIP (examples, tests, and source)](af-skill-pack-check.zip) · [SHA-256](SHA256SUMS) · 44 offline tests passed · 0.1.1
 
 Extract the complete ZIP into a new directory and open its `af-skill-pack-check/` folder. This repository page includes the CLI source; the complete ZIP contains the nested examples and tests. Verify SHA-256 before running.
 
@@ -35,10 +35,10 @@ On Windows use `py -3` instead of `python3`. An accepted sample prints `1 skill(
 
 ## Boundaries · Ограничения
 
-Checks simple inline Markdown links and images in instruction bodies: `[guide](ref.md)` and `[guide](<my guide.md> "title")`. Local destinations must be ordinary files inside the selected pack; relative parent paths are allowed only within the pack. Decodes one round of percent-encoding. HTTP(S), mail, query-only links and fragments are not checked. Ignores fenced/indented code and simple single-backtick spans.
+Checks simple inline Markdown links and images in instruction bodies: `[guide](ref.md)` and `[guide](<my guide.md> "title")`. Local destinations must be ordinary files inside the selected pack; relative parent paths are allowed only within the pack. Decodes one round of percent-encoding. Relative local destinations longer than 2048 characters are reported, not silently skipped. Reserved COM/LPT device names include the Windows superscript digits ¹, ² and ³; see [Microsoft naming rules](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file). HTTP(S), mail, query-only links and fragments are not checked. Ignores fenced/indented code and simple single-backtick spans.
 
-This is **not** a full YAML or CommonMark parser, an installer, a general security scanner, or evidence that a skill works in a particular agent. Reference-style links, HTML, multiline links, nested brackets/parentheses, complex quoting and anchors are not validated. Use a stable local checkout, not a directory being concurrently replaced. Symlinks and Windows reparse points are rejected on inspected paths, but this is not an OS sandbox. No target contents are read when checking links.
+This is **not** a full YAML or CommonMark parser, an installer, a general security scanner, or evidence that a skill works in a particular agent. Reference-style links, HTML, multiline links, nested brackets/parentheses, labels longer than 512 characters, complex quoting and anchors are not validated. Use a stable local checkout, not a directory being concurrently replaced. Symlinks and Windows reparse points are rejected on inspected paths, but this is not an OS sandbox. No target contents are read when checking links.
 
-Проверяется ограниченный переносимый формат, не весь YAML/Markdown. Валидатор не подтверждает работоспособность навыка в конкретной модели и не проверяет безопасность самих инструкций. Работайте с неподвижной локальной копией. Пределы: 128 навыков, 1024 записи внутри `skills/`, 128 КиБ на читаемый файл, 256 распознанных ссылок на навык. Отчёт ограничен 4096 замечаниями и отметкой о сокращении.
+Проверяется ограниченный переносимый формат, не весь YAML/Markdown. Валидатор не подтверждает работоспособность навыка в конкретной модели и не проверяет безопасность самих инструкций. Работайте с неподвижной локальной копией. Пределы: 128 навыков, 1024 записи внутри `skills/`, 128 КиБ на читаемый файл, 256 распознанных ссылок на навык, до 2048 символов в локальном адресе. Учитываются имена устройств Windows с надстрочными цифрами ¹, ² и ³. Отчёт ограничен 4096 замечаниями и отметкой о сокращении.
 
 [MIT](LICENSE)

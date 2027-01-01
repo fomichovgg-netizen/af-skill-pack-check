@@ -9,17 +9,49 @@ import stat
 import sys
 from urllib.parse import unquote
 
-VERSION = "0.1.0-recovery.2"
+VERSION = "0.1.1"
 LIMIT = 128 * 1024
 MAX_SKILLS = 128
 MAX_ENTRIES = 1024
 MAX_REFERENCES = 256
 MAX_ISSUES = 4096
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
-RESERVED = re.compile(r"(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?\Z", re.I)
+RESERVED = re.compile(r"(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(?:\..*)?\Z", re.I)
 SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.\-]*:")
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
-LINK = re.compile(r"(?<!\\)\[[^\]\n]{0,512}\]\((?:<([^>\n]{1,2048})>|([^\s()<>]{1,2048}))(?:[ \t]+\"[^\"\n]*\")?[ \t]*\)")
+# Match regular references first, then a bounded overflow prefix. The latter
+# must still have a valid inline closing suffix before being diagnosed.
+LINK = re.compile(r"(?<!\\)\[[^\]\n]{0,512}\]\((?:<([^>\n]{1,2048})>|([^\s()<>]{1,2048}))(?:[ \t]+\"[^\"\n]*\")?[ \t]*\)|(?<!\\)\[[^\]\n]{0,512}\]\((?:<([^>\n]{2049})|([^\s()<>]{2049}))")
+LINK_END = re.compile(r'(?:[ \t]+"[^"\n]*")?[ \t]*\)')
+PLAIN_TAIL = re.compile(r"[^\s()<>]*")
+
+
+def inline_destinations(line):
+    """Yield the actual short target or a 2049-character overflow prefix.
+
+    Search advances past every consumed prefix. Even malformed long inputs
+    cannot repeatedly rescan an unbounded line from each nested opening.
+    """
+    pos = 0
+    while True:
+        m = LINK.search(line, pos)
+        if m is None:
+            return
+        pos = m.end()
+        if m[1] is not None or m[2] is not None:
+            yield m[1] or m[2]
+            continue
+        if m[3] is not None:
+            close_angle = line.find(">", pos)
+            if close_angle < 0:
+                continue
+            tail = close_angle + 1
+        else:
+            tail = PLAIN_TAIL.match(line, pos).end()
+        close = LINK_END.match(line, tail)
+        if close is not None:
+            pos = close.end()
+            yield m[3] or m[4]
 
 
 class Problem(ValueError):
@@ -169,13 +201,12 @@ def check(root):
             if fence or line.startswith(("    ", "\t")):
                 continue
             line = re.sub(r"`[^`\n]*`", " ", line)
-            for m in LINK.finditer(line):
+            for dst in inline_destinations(line):
                 refs += 1
                 if refs > MAX_REFERENCES:
                     report("limit", rel, "over 256 inline references", n)
                     return
-                dst = m[1] or m[2]
-                if dst.lower().startswith(("https://", "http://", "mailto:")):
+                if dst.lower().startswith(("https://", "http://", "mailto:", "#", "?")):
                     continue
                 try:
                     path_for(root, path.parent, dst, link=True)
